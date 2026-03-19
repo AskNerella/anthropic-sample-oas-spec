@@ -1,0 +1,160 @@
+openapi: 3.0.0
+info:
+  title: Anthropic API
+  version: 1.0.0
+  description: Reusable OpenAPI specification for Anthropic Claude APIs
+
+servers:
+  - url: https://api.anthropic.com
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /v1/messages:
+    post:
+      summary: Create message
+      operationId: createMessage
+      tags:
+        - Messages
+      parameters:
+        - $ref: '#/components/parameters/AnthropicVersionHeader'
+      requestBody:
+        $ref: '#/components/requestBodies/MessageRequestBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimit'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+
+  parameters:
+    AnthropicVersionHeader:
+      name: anthropic-version
+      in: header
+      required: true
+      schema:
+        type: string
+        example: "2023-06-01"
+      description: API version header
+
+  requestBodies:
+    MessageRequestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageRequest'
+  
+  responses:
+    MessageResponse:
+      description: Successful response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+
+    BadRequest:
+      description: Bad request
+
+    Unauthorized:
+      description: Unauthorized
+
+    RateLimit:
+      description: Rate limit exceeded
+
+    ServerError:
+      description: Internal server error
+
+  schemas:
+    MessageRequest:
+      type: object
+      required:
+        - model
+        - max_tokens
+        - messages
+      properties:
+        model:
+          $ref: '#/components/schemas/Model'
+        max_tokens:
+          type: integer
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        temperature:
+          type: number
+          format: float
+        system:
+          type: string
+
+    Message:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+        content:
+          type: string
+
+    MessageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentBlock'
+        model:
+          $ref: '#/components/schemas/Model'
+        stop_reason:
+          type: string
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+    ContentBlock:
+      type: object
+      properties:
+        type:
+          type: string
+          example: text
+        text:
+          type: string
+
+    Usage:
+      type: object
+      properties:
+        input_tokens:
+          type: integer
+        output_tokens:
+          type: integer
+
+    # 🔁 Reusable Enums / Types
+    Role:
+      type: string
+      enum:
+        - user
+        - assistant
+
+    Model:
+      type: string
+      example: claude-3-sonnet-20240229
